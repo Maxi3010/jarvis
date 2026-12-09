@@ -18,6 +18,11 @@
   "browser": "auto",
   "all_monitors": true,
 
+  "brain": {
+    "model": "sonnet",
+    "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe"
+  },
+
   "work_session": {
     "enabled": true,
     "apps": [

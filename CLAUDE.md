@@ -23,7 +23,8 @@ Iron Man style startup for my Windows laptop: a boot show at login (HUD on all m
 - `clap_trigger.py` – double-clap listener (sounddevice + numpy, no recording), starts boot.py. Follows the Windows default mic (I switch between mics depending on what's connected), checks every 3 s and reopens the stream; waits if there is no mic. Logs to `.cache/clap.log`. `--calibrate` measures the current mic (quiet / clap / talk) and saves `threshold`+`sharpness` under its name in `config.json` → `clap.mics` (note: rewrites config.json with indent 2)
 - The laptop's own default mic ("Microphone (High Definition Audio Device)") picks up almost nothing (claps ~0.005 peak) – needs a headset/external mic
 - `work_session.py` – opens the work apps and places them (Win32, DPI aware). boot.py runs it after the greeting, behind the topmost HUD, and waits for it before closing the HUD. Apps in `config.json` → `work_session.apps`: Spotify → laptop, Codex (Store app, window process is `ChatGPT.exe`) → left HP, Claude desktop app (Claude Code) → right HP. Monitor names: `laptop` = primary, `left`/`right` = outer external screens by x position (left HP is at x=-3840, right HP at x=-1920)
-- `config.json` – all settings incl. `clap` and `work_session` sections
+- `brain.py` – the brain: ONE persistent Claude Code process (`claude -p --input-format stream-json --output-format stream-json --include-partial-messages`), fed one JSON line per question, so the ~3 s CLI start happens once and Claude keeps the conversation. Runs in empty `.cache/brain` with `--tools ""`, `--strict-mcp-config`, `--setting-sources ""` and its own `--system-prompt` (persona). `--bare` is faster but only works with an API key, not the subscription. Streams sentences into a `Speaker` (edge-tts + pygame, synthesizes the next sentence while one plays). Measured: voice starts ~4–5 s after a question (Claude first sentence ~1–2 s + edge-tts ~1–1.5 s). `python brain.py` = typed chat with voice
+- `config.json` – all settings incl. `brain`, `clap` and `work_session` sections
 - `scripts/setup.ps1`, `scripts/install-autostart.ps1` (`-NoClap`), `scripts/uninstall-autostart.ps1`
 - `README.md` (English) + `README.de.md` (German) – keep both in sync
 
@@ -39,7 +40,7 @@ Iron Man style startup for my Windows laptop: a boot show at login (HUD on all m
 1. ✅ Boot show
 2. ✅ Double clap trigger (autostart installed). Not calibrated yet: the laptop mic only works after installing the Intel SST + Realtek audio driver (currently generic Microsoft HDA driver), then run `--calibrate`
 3. ✅ Work session: Spotify / Codex / Claude Code arranged on the three monitors
-4. Brain: Claude via Claude Code with my subscription
+4. Brain: Claude via Claude Code with my subscription – talking works (`brain.py`); next: tools/actions (open apps, Spotify), faster first audio
 5. Local speech recognition (Whisper) + wake word "Jarvis"
 6. Optional ElevenLabs voice
 

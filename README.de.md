@@ -44,6 +44,19 @@ Welche App wohin kommt, steht in `config.json` unter `work_session.apps`:
 
 `python work_session.py` startet sie allein, ohne Show.
 
+## Gehirn (frühe Phase)
+
+Jarvis denkt mit Claude, über Claude Code und mein normales Claude-Abo. Es braucht also keinen API-Key und kostet nichts extra. Ein Claude-Code-Prozess bleibt das ganze Gespräch über offen. Dadurch kommen die Antworten nach der ersten schnell, und Jarvis weiß noch, worüber wir geredet haben.
+
+```powershell
+.venv\Scripts\python.exe brain.py          # Frage tippen, Jarvis antwortet laut
+.venv\Scripts\python.exe brain.py --mute   # nur Text
+```
+
+`reset` startet ein neues Gespräch, `exit` beendet. Vorerst kann Jarvis nur reden, alle Werkzeuge von Claude sind ausgeschaltet. Spracherkennung kommt später.
+
+Braucht die Claude-Code-Kommandozeile, einmal angemeldet: `claude` starten, `/login` eingeben und das Claude-Abo wählen. Einstellungen in `config.json` unter `brain` (`model`: `sonnet` oder `haiku`).
+
 ## Einrichtung (Windows)
 
 Braucht Python 3.10+, Google Chrome (Edge geht als Notlösung) und die Spotify-Desktop-App mit Premium.

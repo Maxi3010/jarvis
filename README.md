@@ -44,6 +44,19 @@ Which apps go where is set in `config.json` under `work_session.apps`:
 
 `python work_session.py` runs it on its own, without the show.
 
+## Brain (early stage)
+
+Jarvis thinks with Claude, through Claude Code and my normal Claude subscription, so there's no API key and no extra cost. One Claude Code process stays open for the whole conversation, which keeps answers quick after the first one and lets Jarvis remember what we talked about.
+
+```powershell
+.venv\Scripts\python.exe brain.py          # type a question, Jarvis answers out loud
+.venv\Scripts\python.exe brain.py --mute   # text only
+```
+
+`reset` starts a fresh conversation, `exit` quits. For now Jarvis can only talk, all of Claude's tools are switched off. Speech recognition comes later.
+
+Needs the Claude Code command line, logged in once: run `claude`, type `/login` and pick your Claude subscription. Settings in `config.json` under `brain` (`model`: `sonnet` or `haiku`).
+
 ## Setup (Windows)
 
 Needs Python 3.10+, Google Chrome (Edge works as a fallback) and the Spotify desktop app with Premium.
