@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>J.A.R.V.I.S.</title>
+<!-- boot.py finds each window by this title and pins it borderless on its monitor -->
+<script>document.title = "JARVIS-HUD-" + (new URLSearchParams(location.search).get("idx") || 0);</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #02060a;
+    --cyan: #5fd4ff;
+    --cyan-dim: rgba(95, 212, 255, 0.35);
+    --cyan-faint: rgba(95, 212, 255, 0.12);
+    --white: #e8f8ff;
+    --amber: #ffb547;
+    --red: #ff4b4b;
+    --display: "Orbitron", "Segoe UI", sans-serif;
+    --body: "Rajdhani", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--cyan);
+    font-family: var(--body); cursor: none; user-select: none;
+  }
+  body { opacity: 0; animation: fadeIn .6s ease-out .1s forwards; }
+  body.out { animation: fadeOut 1.6s ease-in forwards; }
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+  /* background grid + vignette + scanline */
+  .grid {
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--cyan-faint) 1px, transparent 1px),
+      linear-gradient(90deg, var(--cyan-faint) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 78%);
+    opacity: .5;
+  }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.85) 100%);
+  }
+  /* Performance: only transform and opacity are animated, and every moving part is its own
+     composited .layer. No SVG/CSS blur or drop-shadow on anything that moves. */
+  .scan {
+    position: fixed; left: 0; right: 0; top: 0; height: 140px;
+    background: linear-gradient(to bottom, transparent, rgba(95,212,255,.07), transparent);
+    transform: translateY(-140px); will-change: transform;
+    animation: scan 4.5s linear infinite;
+  }
+  @keyframes scan { to { transform: translateY(100vh); } }
+
+  .glow { text-shadow: 0 0 8px var(--cyan), 0 0 22px rgba(95,212,255,.45); }
+
+  /* ---------- MAIN ---------- */
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+
+  .reactor { width: min(44vh, 44vw); height: min(44vh, 44vw); position: relative; transform: translateY(-9vh); }
+  .layer { position: absolute; inset: 0; will-change: transform, opacity; }
+  .layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* static soft glow instead of the old animated SVG bloom filter */
+  .halo { inset: -18%; background: radial-gradient(circle, rgba(95,212,255,.20) 0, rgba(95,212,255,.07) 32%, transparent 62%); }
+  .r1 { animation: spin 14s linear infinite; }
+  .r2 { animation: spin 9s linear infinite reverse; }
+  .r3 { animation: spin 22s linear infinite; }
+  .r4 { animation: spin 5s linear infinite reverse; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .intro { opacity: 0; animation: intro 2.4s cubic-bezier(.6,0,.2,1) forwards; }
+  @keyframes intro { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+  .core { animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+  /* reactor charge: segments switch on one after another (opacity only) */
+  .seg { opacity: .08; animation: segOn .3s linear forwards; }
+  @keyframes segOn { to { opacity: .9; } }
+
+  .title {
+    position: absolute; left: 50%; top: calc(50% - 9vh + min(22vh, 22vw) + 3vh);
+    transform: translateX(-50%); text-align: center; white-space: nowrap;
+    opacity: 0; transition: opacity .9s ease; will-change: opacity;
+  }
+  .title.on { opacity: 1; }
+  .title h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4.4vw, 64px); letter-spacing: .45em; margin-right: -.45em; color: var(--white); }
+  .title .status { margin-top: 1.2vh; font-family: var(--display); font-size: clamp(11px, 1vw, 15px); letter-spacing: .6em; color: var(--cyan); }
+  .title .status b { color: #7dffb0; font-weight: 600; }
+
+  .subtitle {
+    position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%);
+    width: min(66vw, 1100px); text-align: center;
+    font-size: clamp(18px, 1.9vw, 30px); font-weight: 500; color: var(--white);
+    min-height: 2.6em; letter-spacing: .02em;
+  }
+  .subtitle .caret { display: inline-block; width: .55em; height: 1em; background: var(--cyan); margin-left: 4px; vertical-align: -0.12em; animation: blink .8s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .panel {
+    position: absolute; padding: 18px 22px;
+    border: 1px solid var(--cyan-dim);
+    background: linear-gradient(180deg, rgba(95,212,255,.06), rgba(95,212,255,.01));
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  }
+  .panel h2 { font-family: var(--display); font-size: 12px; letter-spacing: .35em; color: var(--cyan); margin-bottom: 12px; opacity: .85; }
+  .log { left: 4vw; top: 9vh; width: min(30vw, 520px); height: 58vh; }
+  .log ul { list-style: none; font-size: clamp(13px, 1.05vw, 17px); line-height: 1.55; }
+  .log li { opacity: 0; transform: translateX(-8px); transition: opacity .25s ease, transform .25s ease; display: flex; justify-content: space-between; gap: 16px; }
+  .log li.on { opacity: 1; transform: none; }
+  .log li .k { color: var(--cyan); }
+  .log li .v { color: var(--white); font-weight: 600; white-space: nowrap; }
+  .log li .v.ok { color: #7dffb0; }
+  .log li .v.warn { color: var(--amber); }
+
+  .gauges { right: 4vw; top: 9vh; width: min(24vw, 400px); display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .gauges h2 { grid-column: 1 / -1; margin-bottom: 0; }
+  .gauge { text-align: center; opacity: 0; transition: opacity .5s; }
+  .gauge.on { opacity: 1; }
+  .gauge svg { width: 100%; max-width: 150px; }
+  .gauge .val { font-family: var(--display); font-size: clamp(16px, 1.5vw, 24px); fill: var(--white); }
+  .gauge .lbl { margin-top: 4px; font-family: var(--display); font-size: 10px; letter-spacing: .3em; }
+
+  .clock { right: 4vw; bottom: 22vh; width: min(24vw, 400px); text-align: right; opacity: 0; transition: opacity .6s; }
+  .clock.on { opacity: 1; }
+  .clock .time { font-family: var(--display); font-size: clamp(30px, 3.2vw, 52px); color: var(--white); }
+  .clock .date { font-size: clamp(13px, 1vw, 17px); letter-spacing: .2em; margin-top: 4px; }
+  .clock .wx { margin-top: 10px; font-size: clamp(14px, 1.1vw, 19px); color: var(--white); }
+
+  .corner { position: absolute; font-family: var(--display); font-size: 11px; letter-spacing: .3em; opacity: .7; }
+  .tl { left: 4vw; top: 4vh; } .tr { right: 4vw; top: 4vh; text-align: right; }
+  .bl { left: 4vw; bottom: 3vh; } .br { right: 4vw; bottom: 3vh; }
+
+  /* ---------- SIDE ----------
+     The two side monitors hang on a USB display adapter: every pixel that changes has to be
+     compressed and pushed over USB. So the side screens keep moving areas small and update the
+     text streams in steps instead of every frame. */
+  .side .scan { display: none; }
+  .side .radar { width: min(58vh, 58vw); height: min(58vh, 58vw); position: relative; }
+  .side .sweep { animation: spin 3.2s linear infinite; }
+  .side .blip { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+                background: var(--cyan); opacity: 0; will-change: opacity; animation: blip 3.2s ease-out infinite; }
+  @keyframes blip { 0%, 60% { opacity: 0; } 65% { opacity: 1; } 100% { opacity: 0; } }
+  .stream { position: absolute; top: 8vh; bottom: 8vh; width: 16vw; overflow: hidden; font-family: Consolas, monospace; font-size: 12px; line-height: 1.5; color: var(--cyan-dim); }
+  .stream.l { left: 3vw; } .stream.r { right: 3vw; text-align: right; }
+  .stream .inner { will-change: transform; animation: stream 18s steps(40) infinite; }
+  @keyframes stream { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+  .link { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); text-align: center; font-family: var(--display); letter-spacing: .5em; font-size: clamp(12px, 1.1vw, 16px); }
+  .link .bar { margin: 14px auto 0; width: 260px; height: 3px; background: var(--cyan-faint); }
+  .link .bar i { display: block; height: 100%; background: var(--cyan); transform: scaleX(0); transform-origin: left;
+                 will-change: transform; animation: load 8s ease-out .6s forwards; }
+  @keyframes load { to { transform: scaleX(1); } }
+  .side-stat { position: absolute; top: 9vh; left: 50%; transform: translateX(-50%); text-align: center; font-family: var(--display); }
+  .side-stat .big { font-size: clamp(28px, 3vw, 46px); color: var(--white); }
+  .side-stat .small { font-size: 11px; letter-spacing: .4em; margin-top: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .r1, .r2, .r3, .r4, .sweep, .scan, .stream .inner, .core { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="scan"></div>
+<div id="root"></div>
+<div class="vignette"></div>
+
+<script src="stats.js" onerror="void 0"></script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const role = params.get("role") || "main";
+  const screenIdx = Number(params.get("idx") || 0);
+
+  // Real values come from stats.js (written by boot.py). Fallback = demo values.
+  const S = Object.assign({
+    user: "Maximilian", host: "DESKTOP", os: "Windows 11 Pro",
+    cpu_name: "Intel Core i5-11400H", cpu_cores: 12, cpu_percent: 14,
+    ram_total_gb: 16, ram_percent: 46, disk_free_gb: 210, disk_percent: 58,
+    battery_percent: 82, plugged: true, wifi: "Home", ip_local: "192.168.0.10",
+    city: "Vienna", temp_c: 3, weather: "overcast", monitors: 3,
+    greeting: "Welcome home, Maximilian. All systems are online.",
+    show_seconds: 24, voice_delay: 9.5
+  }, window.JARVIS_STATS || {});
+
+  const root = document.getElementById("root");
+  const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+
+  // ------- reactor svg -------
+  function ticks(r, n, len, w) {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const x1 = 200 + Math.cos(a) * r, y1 = 200 + Math.sin(a) * r;
+      const x2 = 200 + Math.cos(a) * (r - len), y2 = 200 + Math.sin(a) * (r - len);
+      s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${w}"/>`;
+    }
+    return s;
+  }
+  function segments(r, n, gap, w) {
+    const C = 2 * Math.PI * r, seg = C / n - gap;
+    return `<circle cx="200" cy="200" r="${r}" fill="none" stroke-width="${w}" stroke-dasharray="${seg.toFixed(1)} ${gap}"/>`;
+  }
+  const svg = (inner) => `<svg viewBox="0 0 400 400" stroke="var(--cyan)" fill="none">${inner}</svg>`;
+  const layer = (cls, inner) => `<div class="layer ${cls}">${svg(inner)}</div>`;
+
+  // charge ring: 60 arc segments that switch on one by one over ~7 s
+  function chargeSegments(r, n, seconds) {
+    let s = "";
+    const step = (Math.PI * 2) / n, gap = 0.012;
+    for (let i = 0; i < n; i++) {
+      const a1 = -Math.PI / 2 + i * step + gap, a2 = a1 + step - 2 * gap;
+      const p = (a) => `${(200 + Math.cos(a) * r).toFixed(1)} ${(200 + Math.sin(a) * r).toFixed(1)}`;
+      s += `<path class="seg" d="M${p(a1)} A${r} ${r} 0 0 1 ${p(a2)}" stroke-width="5" style="animation-delay:${(i * seconds / n).toFixed(2)}s"/>`;
+    }
+    return s;
+  }
+
+  // every rotating ring is its own layer, so the browser only moves finished bitmaps around
+  const reactorHTML = [
+    `<div class="layer halo"></div>`,
+    layer("intro", `<circle cx="200" cy="200" r="196" stroke-width="1" opacity=".5"/>`),
+    layer("r3", `<g stroke-width="1" opacity=".55">${ticks(188, 120, 6, 1)}</g>`),
+    layer("r1", segments(170, 3, 40, 3)),
+    layer("", chargeSegments(156, 60, 7)),
+    layer("r2", `<g opacity=".8">${segments(140, 10, 14, 8)}</g>`),
+    layer("r4", `<g opacity=".6">${segments(112, 24, 6, 2)}</g>`),
+    layer("intro", `<circle cx="200" cy="200" r="96" stroke-width="2"/>
+      <g opacity=".9">${(() => { let s=""; for (let i=0;i<10;i++){ const a=i*36; s+=`<rect x="194" y="112" width="12" height="26" rx="2" fill="rgba(95,212,255,.25)" stroke-width="1.5" transform="rotate(${a} 200 200)"/>`; } return s; })()}</g>
+      <circle cx="200" cy="200" r="62" stroke-width="2"/>`),
+    layer("core", `<defs><radialGradient id="coreG"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#aeeaff"/><stop offset="1" stop-color="#5fd4ff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="200" cy="200" r="58" fill="url(#coreG)" stroke="none"/>
+      <polygon points="200,166 230,218 170,218" stroke="#e8f8ff" stroke-width="2" fill="none" opacity=".8"/>`),
+  ].join("");
+
+  const gauge = (label, value, unit, cls="") => `
+    <div class="gauge ${cls}" data-v="${value}">
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="48" stroke="var(--cyan-faint)" stroke-width="8" fill="none"/>
+        <circle class="arc" cx="60" cy="60" r="48" stroke="var(--cyan)" stroke-width="8" fill="none"
+          stroke-dasharray="301.6" stroke-dashoffset="301.6" transform="rotate(-90 60 60)"
+          style="transition: stroke-dashoffset 1.4s cubic-bezier(.3,0,.2,1);"/>
+        <text class="val" x="60" y="68" text-anchor="middle">0${unit}</text>
+      </svg>
+      <div class="lbl">${label}</div>
+    </div>`;
+
+  async function typeInto(el, text, cps = 38) {
+    el.innerHTML = '<span class="t"></span><span class="caret"></span>';
+    const t = el.querySelector(".t");
+    for (const ch of text) { t.textContent += ch; await wait(1000 / cps); }
+  }
+
+  function animateGauge(g) {
+    const v = Math.max(0, Math.min(100, Number(g.dataset.v)));
+    const arc = g.querySelector(".arc"), txt = g.querySelector(".val");
+    const unit = txt.textContent.replace(/[0-9]/g, "");
+    g.classList.add("on");
+    arc.style.strokeDashoffset = 301.6 * (1 - v / 100);
+    const t0 = performance.now();
+    (function step(t) {
+      const p = Math.min(1, (t - t0) / 1400);
+      txt.textContent = Math.round(v * (1 - Math.pow(1 - p, 3))) + unit;
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  // ------- MAIN SCREEN -------
+  async function main() {
+    const batt = S.battery_percent == null ? "AC" : S.battery_percent + "%";
+    const lines = [
+      ["J.A.R.V.I.S. kernel", "v4.0", "ok"],
+      ["Host", S.host],
+      ["Operating system", S.os],
+      ["Processor", `${S.cpu_cores} threads`],
+      ["Memory", `${S.ram_total_gb} GB`],
+      ["Arc reactor output", "stable", "ok"],
+      ["Power", S.plugged ? `${batt} · charging` : batt, S.battery_percent != null && S.battery_percent < 25 && !S.plugged ? "warn" : ""],
+      ["Network", S.wifi || "wired", "ok"],
+      ["Displays linked", `${S.monitors}`],
+      ["Weather uplink", S.temp_c != null ? `${S.temp_c}°C ${S.city}` : "offline", S.temp_c != null ? "" : "warn"],
+      ["Voice synthesis", "ready", "ok"],
+      ["Identity", S.user.toUpperCase(), "ok"],
+      ["All systems", "ONLINE", "ok"],
+    ];
+
+    root.append($(`<div class="stage">
+      <div class="reactor">${reactorHTML}</div>
+      <div class="title" id="title"><h1 class="glow">J.A.R.V.I.S.</h1><div class="status">SYSTEMS <b>ONLINE</b></div></div>
+      <div class="subtitle" id="sub"></div>
+    </div>`));
+    root.append($(`<div class="panel log"><h2>BOOT SEQUENCE</h2><ul id="log">${
+      lines.map(([k, v, c]) => `<li><span class="k">${k}</span><span class="v ${c||""}">${v}</span></li>`).join("")
+    }</ul></div>`));
+    root.append($(`<div class="panel gauges"><h2>DIAGNOSTICS</h2>
+      ${gauge("CPU", S.cpu_percent, "%")}
+      ${gauge("MEMORY", S.ram_percent, "%")}
+      ${gauge("POWER", S.battery_percent ?? 100, "%")}
+      ${gauge("STORAGE", S.disk_percent, "%")}
+    </div>`));
+    root.append($(`<div class="panel clock" id="clock">
+      <div class="time glow">${pad(now.getHours())}:${pad(now.getMinutes())}</div>
+      <div class="date">${now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}</div>
+      <div class="wx">${S.temp_c != null ? `${S.city} · ${S.temp_c}°C · ${S.weather}` : S.city}</div>
+    </div>`));
+    root.append($(`<div class="corner tl">STARK INDUSTRIES · MARK ${now.getFullYear() - 1980}</div>`));
+    root.append($(`<div class="corner tr">${S.host}</div>`));
+    root.append($(`<div class="corner bl">${S.ip_local || ""}</div>`));
+    root.append($(`<div class="corner br">SECURE LINK ESTABLISHED</div>`));
+
+    const t0 = performance.now();  // the reactor charge runs on its own via CSS (~7 s)
+    const lis = [...document.querySelectorAll("#log li")];
+    const gauges = [...document.querySelectorAll(".gauge")];
+    await wait(700);
+    for (let i = 0; i < lis.length; i++) {
+      lis[i].classList.add("on");
+      if (i % 3 === 1 && gauges.length) animateGauge(gauges.shift());
+      await wait(520);
+    }
+    gauges.forEach(animateGauge);
+    document.getElementById("clock").classList.add("on");
+    document.getElementById("title").classList.add("on");
+
+    const sinceStart = (performance.now() - t0) / 1000;
+    await wait(Math.max(0, (S.voice_delay - sinceStart) * 1000));
+    await typeInto(document.getElementById("sub"), S.greeting, 16);
+  }
+
+  // ------- SIDE SCREENS -------
+  function side() {
+    document.body.classList.add("side");
+    const hex = () => Array.from({ length: 80 }, () =>
+      Array.from({ length: 4 }, () => Math.floor(Math.random() * 0xffff).toString(16).padStart(4, "0")).join(" ")
+    ).join("<br>");
+    const blips = Array.from({ length: 6 }, () => {
+      const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 140;
+      const x = (200 + Math.cos(a) * r) / 4, y = (200 + Math.sin(a) * r) / 4;  // viewBox 400 → percent
+      return `<i class="blip" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;animation-delay:${(Math.random()*3.2).toFixed(2)}s"></i>`;
+    }).join("");
+    const stat = screenIdx % 2 === 1
+      ? { big: `${S.cpu_percent}%`, small: "CPU LOAD" }
+      : { big: `${S.ram_percent}%`, small: "MEMORY IN USE" };
+
+    root.append($(`<div class="stage"><div class="radar">
+      ${layer("", `<circle cx="200" cy="200" r="190" stroke-width="1.5" opacity=".7"/>
+        <circle cx="200" cy="200" r="130" stroke-width="1" opacity=".4"/>
+        <circle cx="200" cy="200" r="70" stroke-width="1" opacity=".4"/>
+        <line x1="10" y1="200" x2="390" y2="200" stroke-width="1" opacity=".3"/>
+        <line x1="200" y1="10" x2="200" y2="390" stroke-width="1" opacity=".3"/>
+        <g opacity=".5">${ticks(198, 72, 6, 1)}</g>`)}
+      ${layer("sweep", `<path d="M200 200 L66 66 A190 190 0 0 1 200 10 Z" fill="rgba(95,212,255,.18)" stroke="none"/><line x1="200" y1="200" x2="200" y2="10" stroke-width="2"/>`)}
+      ${blips}
+    </div></div>`));
+    root.append($(`<div class="side-stat"><div class="big glow">${stat.big}</div><div class="small">${stat.small}</div></div>`));
+    root.append($(`<div class="stream l"><div class="inner">${hex()}<br>${hex()}</div></div>`));
+    root.append($(`<div class="stream r"><div class="inner">${hex()}<br>${hex()}</div></div>`));
+    root.append($(`<div class="link">SYSTEM LINK ${screenIdx + 1}/${S.monitors}<div class="bar"><i></i></div></div>`));
+  }
+
+  (role === "side" ? side : main)();
+
+  // fade out shortly before boot.py closes the window
+  setTimeout(() => document.body.classList.add("out"), Math.max(4, S.show_seconds - 2) * 1000);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.body.classList.add("out"); });
+})();
+</script>
+</body>
+</html>
