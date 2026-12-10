@@ -27,6 +27,8 @@ It always listens on the current Windows default microphone and switches over by
 
 Every mic hears claps differently loud, so calibrate each one you use once. Make it the default mic, then run `.venv\Scripts\python.exe clap_trigger.py --calibrate` and follow the three steps (stay quiet, double-clap a few times, talk normally). The values are saved under that mic's name in `config.json` (`clap.mics`). Mics without their own values use the general `clap` settings.
 
+While the laptop itself is playing something loud (music, a video, Jarvis talking), claps are ignored. Otherwise the drums of *Back in Black* coming out of the speakers can restart the show. The log then says `double clap ignored - speakers playing`. Windows only tells how loud the output is, not where it goes, so this also applies when you wear headphones.
+
 ## Work session
 
 While the HUD is still up, JARVIS opens my apps behind it and puts each one on its screen: Spotify on the laptop, Codex on the left monitor, Claude Code on the right one. When the HUD fades out, everything is already in place. Apps that are already open just get moved.

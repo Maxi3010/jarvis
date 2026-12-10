@@ -3,40 +3,66 @@
   "city": "Vienna",
   "latitude": 48.2082,
   "longitude": 16.3738,
-
   "spotify_track_uri": "spotify:track:08mG3Y1vljYA6bvDt4Wqkj",
   "spotify_client_id": "8ef9454e509142f6ae0c1e42a3275567",
   "music_enabled": true,
   "music_duck_volume": 0.35,
-
   "voice": "en-GB-RyanNeural",
   "voice_rate": "-4%",
   "voice_pitch": "-2Hz",
   "voice_delay_seconds": 9.5,
-
   "show_duration_seconds": 24,
   "browser": "auto",
   "all_monitors": true,
-
   "brain": {
     "model": "sonnet",
     "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe"
   },
-
   "work_session": {
     "enabled": true,
     "apps": [
-      {"name": "Spotify", "exe": "spotify.exe", "launch": ["spotify:"], "monitor": "laptop", "place": "full"},
-      {"name": "Codex", "exe": "ChatGPT.exe", "launch": ["explorer.exe", "shell:AppsFolder\\OpenAI.Codex_2p2nqsd0c76g0!App"], "monitor": "left", "place": "full"},
-      {"name": "Claude Code", "exe": "claude.exe", "launch": ["explorer.exe", "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"], "monitor": "right", "place": "full"}
+      {
+        "name": "Spotify",
+        "exe": "spotify.exe",
+        "launch": [
+          "spotify:"
+        ],
+        "monitor": "laptop",
+        "place": "full"
+      },
+      {
+        "name": "Codex",
+        "exe": "ChatGPT.exe",
+        "launch": [
+          "explorer.exe",
+          "shell:AppsFolder\\OpenAI.Codex_2p2nqsd0c76g0!App"
+        ],
+        "monitor": "left",
+        "place": "full"
+      },
+      {
+        "name": "Claude Code",
+        "exe": "claude.exe",
+        "launch": [
+          "explorer.exe",
+          "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"
+        ],
+        "monitor": "right",
+        "place": "full"
+      }
     ]
   },
-
   "clap": {
     "threshold": 0.25,
     "sharpness": 6.0,
     "min_gap": 0.15,
     "max_gap": 0.8,
-    "cooldown": 30
+    "cooldown": 30,
+    "mics": {
+      "Mikrofon (Realtek(R) Audio)": {
+        "threshold": 0.054,
+        "sharpness": 6.0
+      }
+    }
   }
 }

@@ -33,6 +33,8 @@ LOG_FILE = ROOT / ".cache" / "clap.log"
 SAMPLE_RATE = 16000
 BLOCK = 320          # 20 ms
 MIC_CHECK_EVERY = 3  # seconds between "is it still the same default mic?" checks
+SPEAKER_LOUD = 0.1   # speaker output peak (0..1) that counts as "something is playing"
+SPEAKER_HOLD = 1.0   # ignore claps this many seconds after the speakers were loud
 
 DEFAULTS = {
     "threshold": 0.25,      # peak level a clap must reach (0..1)
@@ -101,6 +103,45 @@ def refresh_audio() -> None:
     sd._initialize()
 
 
+class SpeakerMeter:
+    """Peak level the default speakers are playing right now (0..1), read from Windows.
+
+    Music or Jarvis' voice coming out of the laptop can sound like claps to the
+    mic, so claps are ignored while something loud is playing.
+    """
+
+    def __init__(self) -> None:
+        self.dev_id: str | None = None
+        self.meter = None
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Follow the Windows default output device; cheap when it hasn't changed."""
+        if sys.platform != "win32":
+            return
+        try:
+            from comtypes import CLSCTX_ALL
+            from pycaw.pycaw import AudioUtilities, IAudioMeterInformation
+            from pycaw.constants import EDataFlow, ERole
+            dev = AudioUtilities.GetDeviceEnumerator().GetDefaultAudioEndpoint(
+                EDataFlow.eRender.value, ERole.eConsole.value)
+            dev_id = dev.GetId()
+            if dev_id != self.dev_id:
+                self.meter = dev.Activate(IAudioMeterInformation._iid_, CLSCTX_ALL, None)                     .QueryInterface(IAudioMeterInformation)
+                self.dev_id = dev_id
+        except Exception:
+            self.dev_id, self.meter = None, None
+
+    def peak(self) -> float:
+        if self.meter is None:
+            return 0.0
+        try:
+            return float(self.meter.GetPeakValue())
+        except Exception:
+            self.dev_id, self.meter = None, None
+            return 0.0
+
+
 def open_stream() -> sd.InputStream:
     return sd.InputStream(samplerate=SAMPLE_RATE, blocksize=BLOCK, channels=1, dtype="float32")
 
@@ -118,7 +159,9 @@ class ClapDetector:
         """Returns True when a double clap was detected."""
         peak = float(np.max(np.abs(block)))
         rms = float(np.sqrt(np.mean(block ** 2)))
-        background = (sum(self.noise) / len(self.noise)) if self.noise else rms
+        # median, not mean: a loud first clap must not lift the "background" so much
+        # that the (often quieter) second clap no longer stands out
+        background = float(np.median(self.noise)) if self.noise else rms
         self.noise.append(rms)
 
         is_clap = (
@@ -162,6 +205,8 @@ def listen() -> None:
         loaded_at = config_mtime()
         s = settings_for(mic[1])
         det = ClapDetector(s)
+        speakers = SpeakerMeter()
+        speakers_loud_at = -1e9
         try:
             refresh_audio()
             with open_stream() as stream:
@@ -170,8 +215,11 @@ def listen() -> None:
                 while True:
                     block, _ = stream.read(BLOCK)
                     now = time.monotonic()
+                    if speakers.peak() >= SPEAKER_LOUD:
+                        speakers_loud_at = now
                     if now >= next_check:
                         next_check = now + MIC_CHECK_EVERY
+                        speakers.refresh()
                         current = default_mic()
                         if current != mic:
                             log(f"default microphone changed to {current[1] if current else 'none'}")
@@ -183,6 +231,9 @@ def listen() -> None:
                         continue
                     running = show is not None and show.poll() is None
                     if running or now - last_show < s["cooldown"]:
+                        continue
+                    if now - speakers_loud_at < SPEAKER_HOLD:
+                        log("double clap ignored - speakers playing")
                         continue
                     log("double clap - starting the show")
                     show = run_show()
@@ -232,13 +283,13 @@ def calibrate() -> None:
                 block, _ = stream.read(BLOCK)
                 blocks.append((i, time.monotonic() - t0, block[:, 0].copy()))
 
-    # peak and "sharpness" (peak vs. the last second's average level) per block
+    # peak and "sharpness" (peak vs. the last second's median level) per block
     noise: deque[float] = deque(maxlen=50)
     rows: dict[int, list[tuple[float, float, float]]] = {0: [], 1: [], 2: []}
     for phase, t, b in blocks:
         peak = float(np.max(np.abs(b)))
         rms = float(np.sqrt(np.mean(b ** 2)))
-        bg = (sum(noise) / len(noise)) if noise else rms
+        bg = float(np.median(noise)) if noise else rms
         noise.append(rms)
         rows[phase].append((t, peak, peak / max(bg, 1e-6)))
 

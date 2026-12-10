@@ -27,6 +27,8 @@ Es hört immer auf das aktuelle Windows-Standardmikro und wechselt von selbst, w
 
 Jedes Mikro hört Klatscher unterschiedlich laut, deshalb jedes, das du nutzt, einmal kalibrieren: als Standardmikro setzen, `.venv\Scripts\python.exe clap_trigger.py --calibrate` starten und die drei Schritte mitmachen (still sein, ein paar Mal doppelt klatschen, normal reden). Die Werte landen unter dem Namen des Mikros in `config.json` (`clap.mics`). Mikros ohne eigene Werte nehmen die allgemeinen `clap`-Einstellungen.
 
+Solange der Laptop selbst etwas laut abspielt (Musik, ein Video, Jarvis' Stimme), werden Klatscher ignoriert. Sonst kann das Schlagzeug von *Back in Black* aus den Lautsprechern die Show neu starten. Im Log steht dann `double clap ignored - speakers playing`. Windows verrät nur, wie laut der Ton rausgeht, nicht wohin, deshalb gilt das auch mit Kopfhörern.
+
 ## Arbeits-Session
 
 Während das HUD noch läuft, öffnet JARVIS dahinter meine Apps und schiebt jede auf ihren Bildschirm: Spotify auf den Laptop, Codex auf den linken Monitor, Claude Code auf den rechten. Wenn das HUD ausblendet, steht schon alles. Apps, die schon offen sind, werden nur verschoben.
