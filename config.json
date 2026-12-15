@@ -16,7 +16,13 @@
   "all_monitors": true,
   "brain": {
     "model": "sonnet",
-    "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe"
+    "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe",
+    "second_brain": {
+      "enabled": true,
+      "python": "%USERPROFILE%\\Projekte\\personal-assistant\\second-brain\\.venv\\Scripts\\python.exe",
+      "server": "%USERPROFILE%\\Projekte\\personal-assistant\\second-brain\\server.py",
+      "sources": ["gmail", "gcal"]
+    }
   },
   "work_session": {
     "enabled": true,
