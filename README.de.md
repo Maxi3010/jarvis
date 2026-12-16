@@ -55,7 +55,17 @@ Jarvis denkt mit Claude, über Claude Code und mein normales Claude-Abo. Es brau
 .venv\Scripts\python.exe brain.py --mute   # nur Text
 ```
 
-`reset` startet ein neues Gespräch, `exit` beendet. Vorerst kann Jarvis nur reden, alle Werkzeuge von Claude sind ausgeschaltet. Spracherkennung kommt später.
+`reset` startet ein neues Gespräch, `exit` beendet. Die eingebauten Werkzeuge von Claude (Dateien, Shell, Web) sind ausgeschaltet. Spracherkennung kommt später.
+
+### Meine Unterlagen (optional)
+
+Jarvis kann Fragen aus meinen eigenen Unterlagen beantworten, über meinen lokalen MCP-Server (Maxi3010/mcp-server, Toolset `docs`), der die Wissensbasis des Personal Assistant durchsucht. Einschalten:
+
+1. MCP-Server einrichten und den Zugangscode einmal setzen: `setx UNIRAG_TOKEN "..."`.
+2. `mcp.example.json` nach `mcp.json` kopieren (wird von git ignoriert) und den Pfad zu `mcp-server.exe` eintragen.
+3. In `config.json` `brain.mcp.enabled` auf `true` setzen.
+
+Nur die Tools in `brain.mcp.allowed_tools` dürfen laufen (standardmäßig `docs_search` und `docs_list_collections`, nicht das langsame `docs_ask`). Die Personal-Assistant-App muss laufen, sonst sagt Jarvis das. Passagen, die Jarvis liest, gehen als Teil des Gesprächs an Claude.
 
 Braucht die Claude-Code-Kommandozeile, einmal angemeldet: `claude` starten, `/login` eingeben und das Claude-Abo wählen. Einstellungen in `config.json` unter `brain` (`model`: `sonnet` oder `haiku`).
 
