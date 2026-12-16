@@ -6,8 +6,9 @@ question piped in (stream-json). That way the ~3 s program start happens only
 once; after that the first words arrive in well under a second, and Claude
 remembers what we talked about.
 
-For now Claude can only talk: all tools are switched off. Actions (open an app,
-play a song, ...) will be added one by one later.
+Claude's built-in tools are switched off. Optionally (config.json -> brain.mcp)
+Jarvis can search my own documents through a local MCP server; only the tools
+listed there are allowed. Actions (open an app, play a song, ...) come later.
 
 Usage:
   python brain.py           # type questions, Jarvis answers out loud
@@ -28,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -43,8 +45,18 @@ Everything you write is read out loud by a text-to-speech voice, so:
 - no markdown, no lists, no headings, no emojis, no code blocks
 - write numbers, times and units the way you would say them
 If you don't know something or can't do something yet, say so plainly.
-Right now you can only talk; you cannot run programs, read files or browse the web.
+{abilities}
 Current local time: {now}."""
+
+ABILITIES_TALK_ONLY = "Right now you can only talk; you cannot run programs, read files or browse the web."
+
+ABILITIES_DOCUMENTS = """You can search {name}'s own documents (lecture notes, slides, papers) with the docs_search tool.
+Use it whenever he asks about his studies or his documents, answer only from the passages it returns,
+and name the source briefly, for example the course and the page. If nothing fits, say his documents
+don't cover it. Don't announce that you are searching, just answer.
+Never write a tool call, a passage or a source yourself. If docs_search is not available or fails,
+say you can't reach his documents right now.
+Apart from that you cannot run programs, read files or browse the web."""
 
 
 class BrainError(Exception):
@@ -68,25 +80,54 @@ def find_claude(cfg: dict) -> str:
     raise BrainError("Claude Code not found. Install it and log in once with: claude, then /login")
 
 
+def mcp_settings(cfg: dict) -> tuple[Path, list[str], float] | None:
+    """The MCP config file, allowed tools and startup wait from config.json -> brain.mcp, or None if off."""
+    mcp = cfg.get("brain", {}).get("mcp", {})
+    if not mcp.get("enabled"):
+        return None
+    path = Path(os.path.expandvars(mcp.get("config", "mcp.json")))
+    if not path.is_absolute():
+        path = ROOT / path
+    if not path.exists():
+        raise BrainError(f"MCP config not found: {path}. Copy mcp.example.json to mcp.json and adjust it.")
+    tools = [t for t in mcp.get("allowed_tools", []) if t]
+    if not tools:
+        raise BrainError("brain.mcp.allowed_tools is empty in config.json.")
+    return path, tools, float(mcp.get("startup_wait_seconds", 10))
+
+
 class Brain:
     def __init__(self, cfg: dict):
         self.cfg = cfg
         self.model = cfg.get("brain", {}).get("model", "sonnet")
         self.proc: subprocess.Popen | None = None
+        self.ready_at = 0.0  # MCP servers connect in the background; questions wait until then
         self.lock = threading.Lock()
 
     # ------------------------------------------------------------------ process
     def _start(self) -> None:
         WORK_DIR.mkdir(parents=True, exist_ok=True)
-        prompt = PERSONA.format(name=self.cfg["user_name"], city=self.cfg["city"],
+        mcp = mcp_settings(self.cfg)
+        name = self.cfg["user_name"]
+        abilities = ABILITIES_DOCUMENTS.format(name=name) if mcp else ABILITIES_TALK_ONLY
+        prompt = PERSONA.format(name=name, city=self.cfg["city"], abilities=abilities,
                                 now=datetime.now().strftime("%A %d %B %Y, %H:%M"))
+        mcp_args: list[str] = []
+        # Claude Code connects MCP servers in the background. A question sent before that
+        # gets no tools (and the model may make up a source), so the first one waits.
+        self.ready_at = time.monotonic() + (mcp[2] if mcp else 0)
+        if mcp:
+            # Only the MCP servers in this file, and only the listed tools run without a prompt
+            # (in -p mode anything else is refused). --tools "" does not affect MCP tools.
+            mcp_args = ["--mcp-config", str(mcp[0]), "--allowedTools", ",".join(mcp[1])]
         self.proc = subprocess.Popen(
             [find_claude(self.cfg), "-p",
              "--input-format", "stream-json", "--output-format", "stream-json",
              "--verbose", "--include-partial-messages",
              "--model", self.model,
-             "--tools", "",                       # talk only, no tools yet
-             "--strict-mcp-config",               # don't load any MCP servers
+             "--tools", "",                       # no built-in tools (files, shell, web)
+             "--strict-mcp-config",               # no MCP servers except the ones in --mcp-config
+             *mcp_args,
              "--setting-sources", "",             # ignore user/project settings and hooks
              "--system-prompt", prompt],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -120,6 +161,9 @@ class Brain:
             for attempt in (1, 2):  # if the process died in the meantime, start a new one once
                 if self.proc is None or self.proc.poll() is not None:
                     self._start()
+                wait = self.ready_at - time.monotonic()
+                if wait > 0:
+                    time.sleep(wait)
                 try:
                     return self._ask(text, on_sentence)
                 except (BrokenPipeError, OSError, BrainError) as e:

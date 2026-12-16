@@ -16,7 +16,16 @@
   "all_monitors": true,
   "brain": {
     "model": "sonnet",
-    "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe"
+    "claude_path": "%USERPROFILE%\\.local\\bin\\claude.exe",
+    "mcp": {
+      "enabled": false,
+      "config": "mcp.json",
+      "startup_wait_seconds": 10,
+      "allowed_tools": [
+        "mcp__local__docs_search",
+        "mcp__local__docs_list_collections"
+      ]
+    }
   },
   "work_session": {
     "enabled": true,
