@@ -29,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -53,6 +54,8 @@ ABILITIES_DOCUMENTS = """You can search {name}'s own documents (lecture notes, s
 Use it whenever he asks about his studies or his documents, answer only from the passages it returns,
 and name the source briefly, for example the course and the page. If nothing fits, say his documents
 don't cover it. Don't announce that you are searching, just answer.
+Never write a tool call, a passage or a source yourself. If docs_search is not available or fails,
+say you can't reach his documents right now.
 Apart from that you cannot run programs, read files or browse the web."""
 
 
@@ -77,8 +80,8 @@ def find_claude(cfg: dict) -> str:
     raise BrainError("Claude Code not found. Install it and log in once with: claude, then /login")
 
 
-def mcp_settings(cfg: dict) -> tuple[Path, list[str]] | None:
-    """The MCP config file and allowed tools from config.json -> brain.mcp, or None if switched off."""
+def mcp_settings(cfg: dict) -> tuple[Path, list[str], float] | None:
+    """The MCP config file, allowed tools and startup wait from config.json -> brain.mcp, or None if off."""
     mcp = cfg.get("brain", {}).get("mcp", {})
     if not mcp.get("enabled"):
         return None
@@ -90,7 +93,7 @@ def mcp_settings(cfg: dict) -> tuple[Path, list[str]] | None:
     tools = [t for t in mcp.get("allowed_tools", []) if t]
     if not tools:
         raise BrainError("brain.mcp.allowed_tools is empty in config.json.")
-    return path, tools
+    return path, tools, float(mcp.get("startup_wait_seconds", 10))
 
 
 class Brain:
@@ -98,6 +101,7 @@ class Brain:
         self.cfg = cfg
         self.model = cfg.get("brain", {}).get("model", "sonnet")
         self.proc: subprocess.Popen | None = None
+        self.ready_at = 0.0  # MCP servers connect in the background; questions wait until then
         self.lock = threading.Lock()
 
     # ------------------------------------------------------------------ process
@@ -109,6 +113,9 @@ class Brain:
         prompt = PERSONA.format(name=name, city=self.cfg["city"], abilities=abilities,
                                 now=datetime.now().strftime("%A %d %B %Y, %H:%M"))
         mcp_args: list[str] = []
+        # Claude Code connects MCP servers in the background. A question sent before that
+        # gets no tools (and the model may make up a source), so the first one waits.
+        self.ready_at = time.monotonic() + (mcp[2] if mcp else 0)
         if mcp:
             # Only the MCP servers in this file, and only the listed tools run without a prompt
             # (in -p mode anything else is refused). --tools "" does not affect MCP tools.
@@ -154,6 +161,9 @@ class Brain:
             for attempt in (1, 2):  # if the process died in the meantime, start a new one once
                 if self.proc is None or self.proc.poll() is not None:
                     self._start()
+                wait = self.ready_at - time.monotonic()
+                if wait > 0:
+                    time.sleep(wait)
                 try:
                     return self._ask(text, on_sentence)
                 except (BrokenPipeError, OSError, BrainError) as e:
