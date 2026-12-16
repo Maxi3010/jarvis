@@ -24,7 +24,7 @@
       "sources": ["gmail", "gcal"]
     },
     "mcp": {
-      "enabled": false,
+      "enabled": true,
       "config": "mcp.json",
       "startup_wait_seconds": 10,
       "allowed_tools": [
