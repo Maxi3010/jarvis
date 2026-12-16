@@ -13,7 +13,7 @@ Double-clap listener (sounddevice + numpy, no recording) that starts `boot.py`.
 ## Gotchas
 - `--calibrate` rewrites `config.json` with indent 2.
 - The second clap often arrives much quieter than the first.
-- Laptop mic: see `../setup/machine-and-mic.md`.
+- Laptop mic: machine-specific notes are kept locally.
 - Open issue: after one reboot the listener task ended with 0xC000013A without logging.
 
 ## Last updated

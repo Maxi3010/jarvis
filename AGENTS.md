@@ -8,7 +8,6 @@ Iron Man style startup for my Windows laptop: a boot show at login (HUD on all m
 - `clap_trigger.py` – double-clap listener that starts `boot.py`
 - `work_session.py` – opens and places the work apps on the three monitors
 - `brain.py` – the voice brain (one persistent Claude Code process + edge-tts)
-- `documents.py`, `document_speech.ps1`, `DOCUMENTS.md` – document mode against Personal Assistant
 - `spotify_api.py` – Spotify Web API (PKCE)
 - `config.json` – all settings (`brain`, `clap`, `work_session`, …)
 - `scripts/` – setup and autostart install/uninstall (PowerShell)
@@ -33,7 +32,7 @@ Iron Man style startup for my Windows laptop: a boot show at login (HUD on all m
 4. Before finishing, check: did I change behavior the docs describe? If yes, update the docs in the same change.
 
 ## Testing rules
-- Every major feature ships with unit tests AND at least one integration test (`unittest`, see `test_documents.py`).
+- Every major feature ships with unit tests AND at least one integration test (`unittest`).
 - Run the full suite before saying a task is done (`python -m unittest`), and report the result.
 - If a test fails, do not delete or weaken it to make it pass. Fix the code, or tell me why the test is wrong.
 - Green tests are not done: hardware things (mic, monitors, Spotify, voice) get checked live.

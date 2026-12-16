@@ -10,4 +10,3 @@ Read the doc that matches your task. Do not read them all.
 | Placing Spotify / Codex / Claude on the monitors | `work-session.md` |
 | The voice brain, persona, second-brain MCP | `brain.md` |
 | Starting the song | `spotify.md` |
-| Asking questions about my documents (Personal Assistant) | `../../DOCUMENTS.md` |
