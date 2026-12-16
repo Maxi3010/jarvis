@@ -22,6 +22,15 @@
       "python": "%USERPROFILE%\\Projekte\\personal-assistant\\second-brain\\.venv\\Scripts\\python.exe",
       "server": "%USERPROFILE%\\Projekte\\personal-assistant\\second-brain\\server.py",
       "sources": ["gmail", "gcal"]
+    },
+    "mcp": {
+      "enabled": false,
+      "config": "mcp.json",
+      "startup_wait_seconds": 10,
+      "allowed_tools": [
+        "mcp__local__docs_search",
+        "mcp__local__docs_list_collections"
+      ]
     }
   },
   "work_session": {

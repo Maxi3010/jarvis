@@ -7,7 +7,7 @@ Iron Man style startup for my Windows laptop: a boot show at login (HUD on all m
 - `hud/` – the HUD page (`index.html`, generated `stats.js`)
 - `clap_trigger.py` – double-clap listener that starts `boot.py`
 - `work_session.py` – opens and places the work apps on the three monitors
-- `brain.py` – the voice brain (one persistent Claude Code process + edge-tts)
+- `brain.py` – the voice brain (one persistent Claude Code process + edge-tts; optional read-only MCP tools: second brain and document search)
 - `spotify_api.py` – Spotify Web API (PKCE)
 - `config.json` – all settings (`brain`, `clap`, `work_session`, …)
 - `scripts/` – setup and autostart install/uninstall (PowerShell)

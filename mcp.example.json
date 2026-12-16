@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "local": {
+      "command": "C:/path/to/mcp-mk/.venv/Scripts/mcp-server.exe",
+      "args": ["--toolsets", "docs"]
+    }
+  }
+}
