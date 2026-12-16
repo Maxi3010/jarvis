@@ -59,7 +59,7 @@ Jarvis denkt mit Claude, über Claude Code und mein normales Claude-Abo. Es brau
 
 ### Meine Unterlagen (optional)
 
-Jarvis kann Fragen aus meinen eigenen Unterlagen beantworten, über meinen lokalen MCP-Server (Maxi3010/mcp-server, Toolset `docs`), der die Wissensbasis des Personal Assistant durchsucht. Einschalten:
+Jarvis kann Fragen aus meinen eigenen Unterlagen beantworten, über meinen lokalen MCP-Server ([Maxi3010/mcp-mk](https://github.com/Maxi3010/mcp-mk), Toolset `docs`), der die Wissensbasis des Personal Assistant durchsucht. Einschalten:
 
 1. MCP-Server einrichten und den Zugangscode einmal setzen: `setx UNIRAG_TOKEN "..."`. `setx` wirkt erst in neu geöffneten Fenstern, Jarvis also aus einem neuen PowerShell-Fenster starten.
 2. `mcp.example.json` nach `mcp.json` kopieren (wird von git ignoriert) und den Pfad zu `mcp-server.exe` eintragen.
